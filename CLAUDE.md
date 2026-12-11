@@ -24,16 +24,22 @@ El usuario escribe en español rioplatense; respondé en español.
 
 ## Estado actual
 
-Última actualización: PR de `deploy-gratis` (configuración del deploy gratis).
+Última actualización: 2026-12-11, deploy gratis online.
 
 - **Etapa 0** (esqueleto, CI): hecha.
 - **Etapa 1** (auth, locales, roles, catálogo, invitaciones, fotos): hecha. PRs #5 a #11. Guía en `docs/etapa-1.md`.
 - **Etapa 2** (tienda pública, seguimiento, panel de pedidos, tiempo real con Socket.IO): hecha. PRs #12 a #14. Decisiones en `docs/etapa-2.md`.
-- **Deploy gratis**: el repo ya tiene la configuración (`render.yaml`, Pages Function, `migrate.ts`). **Falta que Mauro cree las cuentas** (Neon, Render, Cloudflare Pages y R2) siguiendo `docs/deploy.md`; todavía no se desplegó ni se probó online. **R2 nunca se probó contra un bucket real**, solo con `fetch` simulado.
+- **Deploy gratis: online** (PR #15). Web: https://comanda-dvk.pages.dev · API: https://comanda-api-hjr6.onrender.com (servicio `comanda-api` en Render, Blueprint `comanda`) · Base: Neon, proyecto en `us-east-1`, conexión **directa** (sin `-pooler`). Probado de punta a punta online (registro, local, producto, pedido desde la tienda, aviso por WebSocket a través de la Pages Function); los datos de prueba se borraron.
+- **Portfolio:** PR en el repo PTF que pasa Comanda a "en desarrollo" con caso de estudio, demo y repo (slug `saas-pedidos`).
+
+**Pendientes del deploy:**
+
+- **R2 sin configurar**: las cinco `R2_*` están vacías en Render, así que las fotos van al disco y se pierden cuando Render duerme la API. Seguir `docs/deploy.md` paso 2. **R2 nunca se probó contra un bucket real.**
+- **Rotar la clave de Neon** (quedó escrita en un chat): Neon → Roles → `neondb_owner` → Reset password, y actualizar `.env` y `DATABASE_URL` en Render.
 
 **Próximos pasos posibles** (Mauro elige):
 
-1. Terminar el deploy gratis (pasos de `docs/deploy.md`), probarlo de punta a punta online y actualizar el portfolio (repo PTF): Comanda figura como "Idea" y sin links.
+1. Terminar los pendientes del deploy.
 2. Más adelante, dominio propio y VPS con Docker Compose (sección "Después" de `docs/deploy.md`).
 3. Proyecto 3, CRM con IA: módulo `crm` escuchando eventos. La tabla `outbox_events` y el worker pg-boss **todavía no existen**; hoy los pedidos avisan por la interfaz `OrderEvents` (`modules/orders/events.ts`), que es donde se engancharía el outbox.
 
