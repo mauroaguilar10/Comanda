@@ -1,0 +1,45 @@
+# Blueprint de Render: la API de Comanda en el plan gratis.
+# En Render: New → Blueprint → elegís este repo, y Render crea el servicio con esta config.
+# Guía completa en docs/deploy.md.
+services:
+  - type: web
+    name: comanda-api
+    runtime: node
+    plan: free
+    # Virginia: la región de Render más cerca de Argentina, y la misma zona (AWS us-east-1)
+    # donde va la base en Neon. Lo que más importa es que API y base estén juntas: cada
+    # pedido hace varias consultas, y la distancia API ↔ base se paga en cada una.
+    region: virginia
+    branch: main
+    # `corepack pnpm` usa la versión de pnpm fijada en package.json (packageManager) sin
+    # instalar nada global. --prod=false: con NODE_ENV=production pnpm saltearía las
+    # devDependencies, y TypeScript (que compila la API) es una devDependency.
+    buildCommand: corepack pnpm install --frozen-lockfile --prod=false && corepack pnpm --filter @comanda/shared build && corepack pnpm --filter @comanda/api build
+    # Primero las migraciones pendientes y después la API (ver apps/api/src/migrate.ts).
+    # Con node directo: para arrancar no hace falta pnpm.
+    startCommand: node apps/api/dist/migrate.js && node apps/api/dist/server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # Que corepack baje pnpm sin preguntar (el build no es interactivo).
+      - key: COREPACK_ENABLE_DOWNLOAD_PROMPT
+        value: "0"
+      # Detrás de Cloudflare y del balanceador de Render: así la API ve la IP real.
+      - key: TRUST_PROXY
+        value: "true"
+      # sync: false = Render te los pide al crear el servicio; los secretos no van al repo.
+      - key: DATABASE_URL
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET
+        sync: false
+      - key: R2_PUBLIC_URL
+        sync: false
