@@ -10,7 +10,8 @@ El usuario escribe en español rioplatense; respondé en español.
 - PostgreSQL 17 con Drizzle (desde la etapa 1). Multi-tenant con `business_id` en cada tabla. Montos en centavos.
 - Auth propia: sesiones en cookie httpOnly y Argon2.
 - Módulos del backend en `apps/api/src/modules/<módulo>`. Un módulo no lee tablas de otro: usa su servicio o sus eventos (tabla `outbox_events`). El CRM con agente IA (proyecto 3) entra como módulo `crm` escuchando eventos.
-- Infra: web en Cloudflare Pages (app. y pedir.mauroaglr.com), API y Postgres en un VPS con Docker Compose (api.mauroaglr.com), archivos en R2.
+- Infra objetivo: web en Cloudflare Pages (app. y pedir.mauroaglr.com), API y Postgres en un VPS con Docker Compose (api.mauroaglr.com), archivos en R2.
+- Infra actual (gratis, hasta tener dominio y VPS; ver `docs/deploy.md`): web en Pages (`*.pages.dev`), API en Render free (`render.yaml`), Postgres en Neon, fotos en R2. Una Pages Function (`apps/web/functions/api/[[path]].ts`) reenvía `/api` a Render para que web y API sean un solo origen y la cookie `SameSite=lax` viaje; por eso en este modo no se usan `VITE_API_URL` ni `CORS_ORIGINS`. Las migraciones corren al arrancar (`apps/api/src/migrate.ts`).
 
 ## Forma de trabajar
 
@@ -23,16 +24,18 @@ El usuario escribe en español rioplatense; respondé en español.
 
 ## Estado actual
 
-Última actualización: PR #14 (etapa 2, tiempo real).
+Última actualización: PR de `deploy-gratis` (configuración del deploy gratis).
 
 - **Etapa 0** (esqueleto, CI): hecha.
 - **Etapa 1** (auth, locales, roles, catálogo, invitaciones, fotos): hecha. PRs #5 a #11. Guía en `docs/etapa-1.md`.
 - **Etapa 2** (tienda pública, seguimiento, panel de pedidos, tiempo real con Socket.IO): hecha. PRs #12 a #14. Decisiones en `docs/etapa-2.md`.
+- **Deploy gratis**: el repo ya tiene la configuración (`render.yaml`, Pages Function, `migrate.ts`). **Falta que Mauro cree las cuentas** (Neon, Render, Cloudflare Pages y R2) siguiendo `docs/deploy.md`; todavía no se desplegó ni se probó online. **R2 nunca se probó contra un bucket real**, solo con `fetch` simulado.
 
 **Próximos pasos posibles** (Mauro elige):
 
-1. Deploy: VPS con Docker Compose (API + Postgres), web en Cloudflare Pages, dominios. Variables de producción: `CORS_ORIGINS`, `TRUST_PROXY=true` detrás del proxy, `PUBLIC_API_URL`, `R2_*` (guía en `docs/fotos-r2.md`) y `VITE_API_URL` en Pages. **R2 nunca se probó contra un bucket real**, solo con `fetch` simulado.
-2. Proyecto 3, CRM con IA: módulo `crm` escuchando eventos. La tabla `outbox_events` y el worker pg-boss **todavía no existen**; hoy los pedidos avisan por la interfaz `OrderEvents` (`modules/orders/events.ts`), que es donde se engancharía el outbox.
+1. Terminar el deploy gratis (pasos de `docs/deploy.md`), probarlo de punta a punta online y actualizar el portfolio (repo PTF): Comanda figura como "Idea" y sin links.
+2. Más adelante, dominio propio y VPS con Docker Compose (sección "Después" de `docs/deploy.md`).
+3. Proyecto 3, CRM con IA: módulo `crm` escuchando eventos. La tabla `outbox_events` y el worker pg-boss **todavía no existen**; hoy los pedidos avisan por la interfaz `OrderEvents` (`modules/orders/events.ts`), que es donde se engancharía el outbox.
 
 **Pendientes conocidos:** no se envían emails (las invitaciones se comparten por link), no hay verificación de email, ni costo de envío, horarios, pagos online o historial de pedidos. Socket.IO y el límite de intentos guardan estado en memoria: sirven con una sola instancia de la API.
 
@@ -45,3 +48,5 @@ El usuario escribe en español rioplatense; respondé en español.
 - Los datos de prueba llevan el prefijo `e2e-` (emails y slugs) y se borran al terminar, junto con sus fotos en `apps/api/uploads`.
 - Migraciones con `npx drizzle-kit generate --name <nombre>`. Si hay PRs abiertos que también agregan migraciones, encadená las ramas para que no choque la numeración y avisá el orden de merge.
 - PRs con `gh` (está instalado y logueado), base `main`, merge commit.
+- En un clon nuevo, `pnpm typecheck` y `pnpm test` fallan en la web hasta correr `pnpm --filter @comanda/shared build` (la web importa `@comanda/shared` compilado). El CI ya lo hace.
+- En la PC de escritorio pnpm está instalado con `npm i -g` (no con `corepack enable`, que pide admin). `corepack pnpm ...` también funciona sin instalar nada.
